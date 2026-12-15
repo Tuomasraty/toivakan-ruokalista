@@ -170,6 +170,11 @@ function getRotationWeek(date) {
   // Syyslomaviikko 12.–18.10.2026 ei vie kiertoa eteenpäin.
   const day = localDateOnly(date);
   const diffDays = Math.round((Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) - Date.UTC(2026, 7, 14)) / 86400000);
+  // Kevätlukukausi: 4.–10.1.2027 on ruokalistaviikko 3.
+  if (day >= new Date(2027, 0, 4)) {
+    const days = (Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) - Date.UTC(2027, 0, 4)) / 86400000;
+    return (Math.floor(days / 7) + 2) % 8 + 1;
+  }
   let weekOffset = Math.floor((diffDays + 4) / 7);
   if (day >= new Date(2026, 9, 19)) weekOffset -= 1;
   return ((weekOffset % 8) + 8) % 8 + 1;
@@ -195,12 +200,19 @@ function render() {
 
   const menu = document.getElementById("menu");
 
-  if (day === "sunnuntai" || day === "lauantai") {
+  if (day === "sunnuntai" || day === "lauantai" || (localDateOnly(now) >= new Date(2026, 11, 19) && localDateOnly(now) < new Date(2027, 0, 7))) {
     menu.innerHTML = '<div class="empty">Ei kouluruokailua</div>';
     return;
   }
 
-  menu.innerHTML = menus[week][day]
+  // Poikkeusruokalista: vain nämä päivämäärät, ei muutosta viikkokiertoon.
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const overrides = {
+    '2026-12-17': ['Tortillat', 'Kasvistäyte'],
+    '2026-12-18': ['Joulupuuro', 'Rusinakiisseli'],
+    '2027-01-07': ['Maksalaatikko / Kaalilaatikko']
+  };
+  menu.innerHTML = (overrides[dateKey] ?? menus[week][day])
     .map((item, i) => {
       const parts = item.match(/^(.*?)(?:\s*\(([^)]*)\))$/);
       const main = parts ? parts[1].trim() : item;
